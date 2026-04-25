@@ -1,56 +1,118 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { feedService } from "@/services/feed.service";
+import { motion } from "framer-motion";
 import { PostCard } from "@/components/PostCard";
 
-export default function FeedPage() {
-  const [posts, setPosts] = useState<any[]>([]);
-  const [texto, setTexto] = useState("");
+export default function FeedClient({ initialFeed }: any) {
+  const [posts, setPosts] = useState(initialFeed);
+  const [loading, setLoading] = useState(false);
 
-  async function load() {
-    const data = await feedService.listar();
-    setPosts(Array.isArray(data) ? data : []);
-  }
-
+  // 🌐 REALTIME WS
   useEffect(() => {
-    load();
+    const ws = new WebSocket("ws://localhost:3000/ws");
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.type === "NEW_POST") {
+        setPosts((prev: any) => [data.post, ...prev]);
+      }
+
+      if (data.type === "LIKE_UPDATE") {
+        setPosts((prev: any) =>
+          prev.map((p: any) =>
+            p.id === data.postId ? { ...p, likes: data.likes } : p
+          )
+        );
+      }
+    };
+
+    return () => ws.close();
   }, []);
 
-  async function criar() {
-    const novo = await feedService.criar({ texto });
-    setPosts((p) => [novo, ...p]);
-    setTexto("");
+  // 🔄 infinite scroll
+  useEffect(() => {
+    const handle = () => {
+      if (
+        window.innerHeight + window.scrollY >=
+        document.body.offsetHeight - 400
+      ) {
+        loadMore();
+      }
+    };
+
+    window.addEventListener("scroll", handle);
+    return () => window.removeEventListener("scroll", handle);
+  }, [posts]);
+
+  async function loadMore() {
+    if (loading) return;
+
+    setLoading(true);
+
+    const res = await fetch("/api/feed?offset=" + posts.length);
+    const data = await res.json();
+
+    setPosts((prev: any) => [...prev, ...data]);
+    setLoading(false);
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6">
 
-      <h1 className="text-xl font-bold">🔥 Feed</h1>
+      {/* ✍️ COMPOSER (Instagram style) */}
+      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-4">
 
-      {/* criar post */}
-      <div className="bg-white p-4 rounded shadow">
-        <textarea
-          className="border w-full p-2"
-          placeholder="O que estás a ler?"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
+        <div className="flex gap-3 items-start">
 
-        <button
-          onClick={criar}
-          className="bg-blue-600 text-white px-4 py-2 rounded mt-2"
-        >
-          Postar
-        </button>
+          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500" />
+
+          <div className="flex-1">
+
+            <textarea
+              placeholder="Partilha o que estás a ler..."
+              className="w-full resize-none bg-transparent outline-none text-sm text-gray-800 dark:text-gray-100"
+              rows={2}
+            />
+
+            <div className="flex justify-between items-center mt-3">
+
+              <span className="text-xs text-gray-400">
+                Inspira outros leitores ✨
+              </span>
+
+              <button className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-medium hover:opacity-90 transition">
+                Publicar
+              </button>
+
+            </div>
+
+          </div>
+        </div>
       </div>
 
-      {/* posts */}
-      <div className="grid gap-4">
-        {posts.map((p) => (
-          <PostCard key={p.id} post={p} />
+      {/* 🧱 FEED */}
+      <div className="space-y-5">
+        {posts.map((post: any) => (
+          <motion.div
+            key={post.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <PostCard post={post} />
+          </motion.div>
         ))}
       </div>
+
+      {/* LOADING */}
+      {loading && (
+        <div className="space-y-3">
+          <div className="h-20 rounded-xl bg-gray-200 dark:bg-gray-800 animate-pulse" />
+          <div className="h-20 rounded-xl bg-gray-200 dark:bg-gray-800 animate-pulse" />
+        </div>
+      )}
 
     </div>
   );

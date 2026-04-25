@@ -1,63 +1,29 @@
-"use client";
-
-import { useState } from "react";
-import { feedService } from "@/services/feed.service";
+import { Heart, MessageCircle } from "lucide-react";
 
 export function PostCard({ post }: any) {
-  const [likes, setLikes] = useState(post.likes || 0);
-  const [comentarios, setComentarios] = useState(post.comentarios || []);
-  const [text, setText] = useState("");
-
-  async function like() {
-    await feedService.like(post.id);
-    setLikes((l: number) => l + 1);
-  }
-
-  async function comentar() {
-    if (!text) return;
-
-    const novo = await feedService.comentar(post.id, text);
-    setComentarios((prev: any) => [novo, ...prev]);
-    setText("");
-  }
-
   return (
-    <div className="bg-white p-4 rounded-xl shadow space-y-3">
+    <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl shadow space-y-3">
 
-      {/* conteúdo */}
-      <p className="text-gray-800">{post.texto}</p>
-
-      {/* actions */}
-      <div className="flex gap-4 items-center">
-        <button
-          onClick={like}
-          className="text-red-500 font-bold"
-        >
-          ❤️ {likes}
-        </button>
+      {/* USER */}
+      <div className="flex items-center gap-2">
+        <div className="w-8 h-8 rounded-full bg-gray-300" />
+        <p className="font-semibold">{post.user?.nome}</p>
       </div>
 
-      {/* comentários */}
-      <div className="space-y-2">
-        <input
-          className="border w-full p-2"
-          placeholder="Escreve um comentário..."
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
+      {/* CONTENT */}
+      <p className="text-gray-700 dark:text-gray-200">
+        {post.content}
+      </p>
 
-        <button
-          onClick={comentar}
-          className="bg-blue-600 text-white px-3 py-1 rounded"
-        >
-          Comentar
+      {/* ACTIONS */}
+      <div className="flex gap-4 text-gray-500">
+        <button className="flex items-center gap-1">
+          <Heart size={18} /> {post.likes}
         </button>
 
-        {comentarios.map((c: any) => (
-          <div key={c.id} className="text-sm border-t pt-2">
-            💬 {c.texto}
-          </div>
-        ))}
+        <button className="flex items-center gap-1">
+          <MessageCircle size={18} /> Comentários
+        </button>
       </div>
 
     </div>

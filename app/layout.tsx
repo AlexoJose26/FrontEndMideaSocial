@@ -1,10 +1,6 @@
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
-
-export const metadata = {
-  title: "MideaSocial",
-  description: "Plataforma estilo Goodreads",
-};
+import { Providers } from "./providers";
 
 export default function RootLayout({
   children,
@@ -12,14 +8,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt">
-      <body className="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 transition-colors">
+    <html lang="pt" suppressHydrationWarning>
+      <body className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-300">
 
-        <Navbar />
+        <Providers>
+          <Navbar />
 
-        <main className="max-w-6xl mx-auto p-6 mt-24">
-          {children}
-        </main>
+          <main className="max-w-7xl mx-auto px-4 pt-24 pb-10">
+            {children}
+          </main>
+        </Providers>
 
       </body>
     </html>
