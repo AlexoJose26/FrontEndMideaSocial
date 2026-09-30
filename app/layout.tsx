@@ -1,24 +1,28 @@
+import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/Navbar";
-import { Providers } from "./providers";
+import Providers from "./providers";
+
+export const metadata: Metadata = {
+  title: "BookNook",
+  description:
+    "A rede social para leitores descobrirem livros, partilharem leituras e escreverem críticas.",
+};
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <html lang="pt" suppressHydrationWarning>
-      <body className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-300">
-
+      <body className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] antialiased">
         <Providers>
-          <Navbar />
-
-          <main className="max-w-7xl mx-auto px-4 pt-24 pb-10">
-            {children}
-          </main>
+          <div className="min-h-[100dvh] w-full overflow-x-hidden">
+            <main className="min-h-[100dvh] w-full">
+              {children}
+            </main>
+          </div>
         </Providers>
-
       </body>
     </html>
   );

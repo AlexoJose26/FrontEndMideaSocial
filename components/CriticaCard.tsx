@@ -1,134 +1,199 @@
 "use client";
 
-import { useState } from "react";
-import { criticasService } from "@/services/criticas.service";
+import Link from "next/link";
 
-export function CriticaCard({ critica, onUpdate, onDelete }: any) {
-  const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState(critica.texto ?? "");
-  const [nota, setNota] = useState(critica.nota ?? 0);
-  const [loading, setLoading] = useState(false);
+import {
+  BookOpen,
+  CalendarDays,
+  Star,
+  UserRound,
+} from "lucide-react";
 
-  async function salvar() {
-    if (!texto.trim()) return;
+import type { Critica } from "@/services/criticas";
 
-    setLoading(true);
+interface CriticaCardProps {
+  critica: Critica;
+  compact?: boolean;
+  className?: string;
+  [key: string]: any;
+}
 
-    try {
-      await criticasService.atualizar(critica.id, {
-        texto: texto.trim(),
-        nota,
-      });
-
-      onUpdate(critica.id, {
-        texto,
-        nota,
-      });
-
-      setEditando(false);
-    } finally {
-      setLoading(false);
-    }
+function formatarData(valor?: string | Date) {
+  if (!valor) {
+    return "";
   }
 
-  async function remover() {
-    setLoading(true);
+  try {
+    const data = valor instanceof Date ? valor : new Date(valor);
 
-    try {
-      await criticasService.remover(critica.id);
-      onDelete(critica.id);
-    } finally {
-      setLoading(false);
+    if (Number.isNaN(data.getTime())) {
+      return "";
     }
+
+    return new Intl.DateTimeFormat("pt-PT", {
+      dateStyle: "medium",
+    }).format(data);
+  } catch {
+    return "";
   }
+}
+
+function obterIniciais(nome?: string) {
+  if (!nome?.trim()) {
+    return "L";
+  }
+
+  return nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0).toUpperCase())
+    .join("");
+}
+
+export default function CriticaCard({
+  critica,
+  compact = false,
+  className = "",
+}: CriticaCardProps) {
+  const avaliacao = Math.min(
+    5,
+    Math.max(0, Number(critica.avaliacao ?? 0)),
+  );
+
+  const nomeUsuario = critica.usuario?.nome || "Leitor";
 
   return (
-    <tr className="border-t border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+    <article
+      className={[
+        "overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200",
+        "hover:border-blue-200 hover:shadow-lg",
+        "dark:border-slate-800 dark:bg-slate-900",
+        "dark:hover:border-blue-500/30",
+        className,
+      ].join(" ")}
+    >
+      {/* Utilizador */}
+      <div className="flex items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-sm font-bold text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+          {critica.usuario?.fotoPerfil ? (
+            <img
+              src={critica.usuario.fotoPerfil}
+              alt={nomeUsuario}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span>{obterIniciais(nomeUsuario)}</span>
+          )}
+        </div>
 
-      {/* USER */}
-      <td className="p-3 text-gray-800 dark:text-gray-200">
-        {critica.usuario ?? "Utilizador"}
-      </td>
+        <div className="min-w-0 flex-1">
+          <strong className="block truncate text-sm font-bold text-slate-900 dark:text-white">
+            {nomeUsuario}
+          </strong>
 
-      {/* BOOK */}
-      <td className="p-3 text-gray-700 dark:text-gray-300">
-        {critica.livro ?? "Livro"}
-      </td>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+            {critica.createdAt && (
+              <span className="flex items-center gap-1">
+                <CalendarDays size={12} />
+                {formatarData(critica.createdAt)}
+              </span>
+            )}
 
-      {/* TEXT */}
-      <td className="p-3">
-        {editando ? (
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            className="w-full border p-2 rounded bg-white dark:bg-gray-800 text-black dark:text-white"
-          />
-        ) : (
-          <span className="text-gray-800 dark:text-gray-200">
-            {critica.texto}
+            {critica.livro && (
+              <>
+                <span aria-hidden="true">·</span>
+
+                <span className="flex min-w-0 items-center gap-1">
+                  <BookOpen size={12} />
+
+                  <span className="max-w-[220px] truncate">
+                    {critica.livro.titulo}
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Título */}
+      {critica.titulo && (
+        <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
+          {critica.titulo}
+        </h3>
+      )}
+
+      {/* Avaliação */}
+      {avaliacao > 0 && (
+        <div className="mt-3 flex items-center gap-1">
+          <div
+            className="flex items-center gap-0.5"
+            aria-label={`Avaliação ${avaliacao} de 5`}
+          >
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Star
+                key={index}
+                size={16}
+                className={
+                  index < avaliacao
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-slate-300 dark:text-slate-700"
+                }
+              />
+            ))}
+          </div>
+
+          <span className="ml-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {avaliacao}/5
           </span>
-        )}
-      </td>
+        </div>
+      )}
 
-      {/* NOTE */}
-      <td className="p-3">
-        {editando ? (
-          <input
-            type="number"
-            min={0}
-            max={5}
-            value={nota}
-            onChange={(e) => setNota(Number(e.target.value))}
-            className="w-16 border p-2 rounded bg-white dark:bg-gray-800"
+      {/* Conteúdo */}
+      <p
+        className={[
+          "mt-4 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300",
+          compact ? "line-clamp-4" : "",
+        ].join(" ")}
+      >
+        {critica.conteudo}
+      </p>
+
+      {/* Livro */}
+      {critica.livro && (
+        <Link
+          href={`/livros/${critica.livro.id}`}
+          className="mt-5 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3 transition hover:border-blue-200 hover:bg-blue-50 dark:border-blue-500/10 dark:bg-blue-500/5 dark:hover:bg-blue-500/10"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+            {critica.livro.capa ? (
+              <img
+                src={critica.livro.capa}
+                alt={critica.livro.titulo}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <BookOpen size={17} />
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+              {critica.livro.titulo}
+            </p>
+
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+              {critica.livro.autor || "Autor desconhecido"}
+            </p>
+          </div>
+
+          <BookOpen
+            size={15}
+            className="shrink-0 text-blue-600 dark:text-blue-400"
           />
-        ) : (
-          <span className="text-yellow-500">
-            {"⭐".repeat(critica.nota ?? 0)}
-          </span>
-        )}
-      </td>
-
-      {/* ACTIONS */}
-      <td className="p-3 flex gap-2">
-
-        {editando ? (
-          <>
-            <button
-              onClick={salvar}
-              disabled={loading}
-              className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded"
-            >
-              Salvar
-            </button>
-
-            <button
-              onClick={() => setEditando(false)}
-              className="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 rounded"
-            >
-              Cancelar
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              onClick={() => setEditando(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
-            >
-              Editar
-            </button>
-
-            <button
-              onClick={remover}
-              disabled={loading}
-              className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
-            >
-              Apagar
-            </button>
-          </>
-        )}
-
-      </td>
-
-    </tr>
+        </Link>
+      )}
+    </article>
   );
 }
